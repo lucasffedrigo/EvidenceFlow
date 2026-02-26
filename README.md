@@ -4,7 +4,7 @@ Automatiza a criação de vídeos tutoriais de QA a partir de PDFs. Usa IA para 
 
 ## Demo
 
-![QA AudioFlow](https://img.shields.io/badge/Status-Ativo-success)
+![EvidenceFlow](https://img.shields.io/badge/Status-Ativo-success)
 ![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![Flask](https://img.shields.io/badge/Flask-3.0-lightgrey)
 
@@ -38,8 +38,8 @@ Automatiza a criação de vídeos tutoriais de QA a partir de PDFs. Usa IA para 
 
 1. Clone o repositório:
 ```bash
-git clone https://github.com/seu-usuario/qa-audioflow.git
-cd qa-audioflow
+git clone https://github.com/seu-usuario/evidenceflow.git
+cd evidenceflow
 ```
 
 2. Crie e ative o ambiente virtual:
@@ -94,7 +94,7 @@ http://localhost:5000
 ## Estrutura do projeto
 
 ```
-qa-audioflow/
+evidenceflow/
 ├── frontend/              # Aplicação web
 │   ├── app.py            # Backend Flask
 │   ├── templates/        # Interface HTML
