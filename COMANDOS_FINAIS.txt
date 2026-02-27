@@ -1,0 +1,46 @@
+═══════════════════════════════════════════════════════════
+🚀 COMANDOS PARA SUBIR O CÓDIGO (Repositório já existe)
+═══════════════════════════════════════════════════════════
+
+Repositório: https://github.com/lucasffedrigo/EvidenceFlow
+
+═══════════════════════════════════════════════════════════
+📋 EXECUTE ESTES COMANDOS NA ORDEM:
+═══════════════════════════════════════════════════════════
+
+git init
+
+git add .
+
+git commit -m "Add complete EvidenceFlow application"
+
+git remote add origin https://github.com/lucasffedrigo/EvidenceFlow.git
+
+git branch -M main
+
+git pull origin main --allow-unrelated-histories
+
+git push -u origin main
+
+═══════════════════════════════════════════════════════════
+✅ PRONTO! CÓDIGO ENVIADO!
+═══════════════════════════════════════════════════════════
+
+Acesse: https://github.com/lucasffedrigo/EvidenceFlow
+
+═══════════════════════════════════════════════════════════
+⚠️ IMPORTANTE:
+═══════════════════════════════════════════════════════════
+
+O comando "git pull origin main --allow-unrelated-histories" 
+vai mesclar o README que já está no GitHub com seu código local.
+
+Se houver conflito no README, você precisará:
+1. Abrir o arquivo README.md
+2. Resolver os conflitos (remover as marcações <<<< ==== >>>>)
+3. Executar:
+   git add README.md
+   git commit -m "Resolve merge conflicts"
+   git push
+
+═══════════════════════════════════════════════════════════

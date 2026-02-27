@@ -1,0 +1,70 @@
+═══════════════════════════════════════════════════════════
+📦 COMANDOS PARA SUBIR O EVIDENCEFLOW NO GITHUB
+═══════════════════════════════════════════════════════════
+
+⚠️ ANTES DE COMEÇAR:
+Substitua "SEU-USUARIO" e "SEU-REPOSITORIO" pelos valores corretos!
+
+═══════════════════════════════════════════════════════════
+
+# 1. Inicializar Git
+git init
+
+# 2. Verificar arquivos (certifique-se que .env NÃO aparece!)
+git status
+
+# 3. Adicionar todos os arquivos
+git add .
+
+# 4. Verificar novamente
+git status
+
+# 5. Fazer primeiro commit
+git commit -m "Initial commit: EvidenceFlow - Sistema de automação de vídeos tutoriais"
+
+# 6. Conectar com GitHub (SUBSTITUA SEU-USUARIO e SEU-REPOSITORIO!)
+git remote add origin https://github.com/SEU-USUARIO/SEU-REPOSITORIO.git
+
+# 7. Verificar conexão
+git remote -v
+
+# 8. Renomear branch para main
+git branch -M main
+
+# 9. Enviar código para GitHub
+git push -u origin main
+
+═══════════════════════════════════════════════════════════
+✅ PRONTO! SEU CÓDIGO ESTÁ NO GITHUB!
+═══════════════════════════════════════════════════════════
+
+Acesse: https://github.com/SEU-USUARIO/SEU-REPOSITORIO
+
+═══════════════════════════════════════════════════════════
+📝 COMANDOS PARA USO DIÁRIO (depois da configuração inicial)
+═══════════════════════════════════════════════════════════
+
+# Adicionar mudanças
+git add .
+git commit -m "Descrição da mudança"
+git push
+
+# Baixar atualizações
+git pull
+
+# Ver histórico
+git log --oneline
+
+═══════════════════════════════════════════════════════════
+🔑 SE PEDIR SENHA:
+═══════════════════════════════════════════════════════════
+
+Use um Personal Access Token (não a senha da conta):
+
+1. Acesse: https://github.com/settings/tokens
+2. Clique em "Generate new token (classic)"
+3. Marque: "repo"
+4. Copie o token gerado
+5. Use como senha quando o Git pedir
+
+═══════════════════════════════════════════════════════════
