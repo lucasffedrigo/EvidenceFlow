@@ -1,0 +1,63 @@
+═══════════════════════════════════════════════════════════
+🚀 COMANDOS PARA SUBIR O EVIDENCEFLOW NO GITHUB
+═══════════════════════════════════════════════════════════
+
+Repositório: https://github.com/lucasffedrigo/EvidenceFlow
+
+═══════════════════════════════════════════════════════════
+📋 COPIE E COLE ESTES COMANDOS NO TERMINAL:
+═══════════════════════════════════════════════════════════
+
+git init
+
+git add .
+
+git commit -m "Initial commit: EvidenceFlow - Sistema de automação de vídeos tutoriais"
+
+git remote add origin https://github.com/lucasffedrigo/EvidenceFlow.git
+
+git branch -M main
+
+git push -u origin main
+
+═══════════════════════════════════════════════════════════
+✅ PRONTO! SEU CÓDIGO ESTARÁ NO GITHUB!
+═══════════════════════════════════════════════════════════
+
+Acesse: https://github.com/lucasffedrigo/EvidenceFlow
+
+═══════════════════════════════════════════════════════════
+🔑 SE PEDIR USUÁRIO E SENHA:
+═══════════════════════════════════════════════════════════
+
+Usuário: lucasffedrigo
+Senha: Use um Personal Access Token
+
+Como criar o token:
+1. Acesse: https://github.com/settings/tokens
+2. Clique em "Generate new token (classic)"
+3. Nome: "EvidenceFlow"
+4. Marque: "repo" (acesso completo)
+5. Clique em "Generate token"
+6. COPIE O TOKEN (você não verá novamente!)
+7. Use o token como senha
+
+═══════════════════════════════════════════════════════════
+📝 COMANDOS PARA USO DIÁRIO (após configuração inicial):
+═══════════════════════════════════════════════════════════
+
+# Adicionar mudanças
+git add .
+git commit -m "Descrição da mudança"
+git push
+
+# Baixar atualizações
+git pull
+
+# Ver status
+git status
+
+# Ver histórico
+git log --oneline
+
+═══════════════════════════════════════════════════════════

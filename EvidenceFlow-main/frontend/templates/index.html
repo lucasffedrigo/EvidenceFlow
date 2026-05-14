@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EvidenceFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --ink: #e8edf2;
+            --muted: #91a0ae;
+            --panel: #121820;
+            --panel-2: #17202a;
+            --panel-3: #202b36;
+            --line: #2c3946;
+            --accent: #37d99e;
+            --accent-2: #69a7ff;
+            --danger: #ff5b66;
+            --warn: #ffc857;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "IBM Plex Sans", sans-serif;
+            background:
+                linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px),
+                linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                #0b0f14;
+            background-size: 36px 36px;
+            color: var(--ink);
+        }
+        h1, h2, h3, .display { font-family: "Archivo", sans-serif; letter-spacing: 0; }
+        button:disabled { cursor: not-allowed; opacity: .45; }
+        .panel {
+            background: color-mix(in srgb, var(--panel) 92%, black);
+            border: 1px solid var(--line);
+            box-shadow: 0 16px 50px rgba(0,0,0,.24);
+        }
+        .tool-btn {
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border-radius: 8px;
+            padding: 0 14px;
+            font-weight: 700;
+            transition: transform .14s ease, background .14s ease, border-color .14s ease;
+        }
+        .tool-btn:not(:disabled):hover { transform: translateY(-1px); }
+        .field {
+            width: 100%;
+            background: #0c1218;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            color: var(--ink);
+            padding: 12px 14px;
+            resize: vertical;
+            min-height: 92px;
+            outline: none;
+        }
+        .field:focus {
+            border-color: var(--accent-2);
+            box-shadow: 0 0 0 3px rgba(105,167,255,.14);
+        }
+        .track {
+            position: relative;
+            height: 42px;
+            border-radius: 7px;
+            overflow: hidden;
+            background: repeating-linear-gradient(90deg, #111923 0 18px, #131d27 18px 36px);
+            border: 1px solid var(--line);
+        }
+        .track-block {
+            position: absolute;
+            top: 6px;
+            height: 28px;
+            min-width: 46px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .video-block { left: 0; right: 0; background: linear-gradient(90deg, #2e7dff, #62b2ff); color: #06101e; }
+        .audio-block { background: linear-gradient(90deg, #27d08b, #9bffc9); color: #06140e; cursor: grab; }
+        .audio-block:active { cursor: grabbing; }
+        .playhead {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #fff;
+            box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 0 18px rgba(255,255,255,.45);
+            pointer-events: none;
+            z-index: 6;
+        }
+        .toast {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            z-index: 80;
+            max-width: min(440px, calc(100vw - 44px));
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: #111923;
+            color: var(--ink);
+            padding: 14px 16px;
+            box-shadow: 0 18px 44px rgba(0,0,0,.38);
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0,0,0,.82);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+    <header class="border-b border-[var(--line)] bg-[#0b0f14]/90 backdrop-blur sticky top-0 z-40">
+        <div class="max-w-[1500px] mx-auto px-5 py-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-[var(--accent)] text-[#07110d] flex items-center justify-center">
+                    <i class="fa-solid fa-wave-square"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-none">EvidenceFlow</h1>
+                    <p class="text-xs text-[var(--muted)] mt-1">Mesa de produÃ§Ã£o QA</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 text-sm">
+                <span id="provider-status" class="px-3 py-2 rounded-lg bg-[#101720] border border-[var(--line)] text-[var(--muted)]">OpenAI ativo</span>
+                <button id="new-project-btn" class="tool-btn bg-[#151f29] border border-[var(--line)] text-[var(--ink)]">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    Novo
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1500px] mx-auto px-5 py-5 pb-28">
+        <section class="grid grid-cols-1 xl:grid-cols-[390px_minmax(0,1fr)_410px] gap-5">
+            <aside class="panel rounded-lg p-5 h-fit">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold">Entrada</h2>
+                    <span id="session-chip" class="text-xs text-[var(--muted)]">sem sessÃ£o</span>
+                </div>
+
+                <label id="dropzone" class="block rounded-lg border border-dashed border-[#405060] bg-[#0c1218] p-6 text-center cursor-pointer hover:border-[var(--accent-2)] transition">
+                    <input id="pdf-input" type="file" class="hidden" accept=".pdf">
+                    <i class="fa-solid fa-file-arrow-up text-3xl text-[var(--accent-2)]"></i>
+                    <p class="font-bold mt-3">PDF de evidÃªncia</p>
+                    <p id="pdf-file-label" class="text-sm text-[var(--muted)] mt-1">selecionar arquivo</p>
+                </label>
+
+                <button id="analyze-btn" class="tool-btn w-full mt-4 bg-[var(--accent-2)] text-[#06101e]" disabled>
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    Analisar PDF
+                </button>
+
+                <div class="mt-6 border-t border-[var(--line)] pt-5">
+                    <h3 class="font-bold mb-3">Ãudio</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="generate-audio-btn" class="tool-btn bg-[var(--accent)] text-[#06140e]" disabled>
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            Gerar
+                        </button>
+                        <button id="pick-audio-btn" class="tool-btn bg-[#151f29] border border-[var(--line)] text-[var(--ink)]" disabled>
+                            <i class="fa-solid fa-microphone-lines"></i>
+                            Enviar
+                        </button>
+                    </div>
+                    <input id="audio-input" type="file" class="hidden" accept="audio/*">
+                    <div id="audio-state" class="mt-3 rounded-lg bg-[#0c1218] border border-[var(--line)] p-3 text-sm text-[var(--muted)]">
+                        Ãudio pendente
+                    </div>
+                    <audio id="main-audio" class="hidden"></audio>
+                    <div id="audio-player" class="hidden mt-3 rounded-lg bg-[#0c1218] border border-[var(--line)] p-3">
+                        <div class="flex items-center gap-3">
+                            <button id="play-audio-btn" class="w-9 h-9 rounded-lg bg-[var(--accent)] text-[#06140e]">
+                                <i class="fa-solid fa-play"></i>
+                            </button>
+                            <div class="flex-1 h-2 bg-[#202b36] rounded-full overflow-hidden cursor-pointer" id="audio-progress">
+                                <div id="audio-progress-bar" class="h-full bg-[var(--accent)] w-0"></div>
+                            </div>
+                            <span id="audio-clock" class="font-mono text-xs text-[var(--muted)]">0:00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 border-t border-[var(--line)] pt-5">
+                    <h3 class="font-bold mb-3">SaÃ­das</h3>
+                    <div class="grid grid-cols-1 gap-3">
+                        <button id="export-script-btn" class="tool-btn bg-[#151f29] border border-[var(--line)] text-[var(--ink)]" disabled>
+                            <i class="fa-solid fa-file-export"></i>
+                            Exportar roteiro
+                        </button>
+                        <a id="download-audio-btn" href="#" class="tool-btn bg-[#151f29] border border-[var(--line)] text-[var(--ink)] hidden">
+                            <i class="fa-solid fa-download"></i>
+                            Baixar Ã¡udio
+                        </a>
+                    </div>
+                </div>
+            </aside>
+
+            <section class="panel rounded-lg p-5 min-h-[680px]">
+                <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+                    <div>
+                        <h2 id="doc-title" class="text-2xl font-bold">Roteiro</h2>
+                        <div class="flex flex-wrap gap-2 mt-2 text-xs text-[var(--muted)]">
+                            <span id="doc-system" class="px-2 py-1 rounded bg-[#0c1218] border border-[var(--line)]">sistema nÃ£o definido</span>
+                            <span id="doc-steps" class="px-2 py-1 rounded bg-[#0c1218] border border-[var(--line)]">0 passos</span>
+                            <span id="doc-duration" class="px-2 py-1 rounded bg-[#0c1218] border border-[var(--line)]">0 min</span>
+                        </div>
+                    </div>
+                    <span id="script-status" class="px-3 py-2 rounded-lg bg-[#101720] border border-[var(--line)] text-sm text-[var(--muted)]">aguardando PDF</span>
+                </div>
+
+                <div id="empty-script" class="h-[520px] rounded-lg border border-[var(--line)] bg-[#0c1218] flex items-center justify-center text-center p-8">
+                    <div>
+                        <i class="fa-solid fa-clapperboard text-4xl text-[var(--accent-2)]"></i>
+                        <p class="mt-4 font-bold">Nenhum roteiro carregado</p>
+                        <p class="text-sm text-[var(--muted)] mt-1">O editor aparece apÃ³s a anÃ¡lise do PDF.</p>
+                    </div>
+                </div>
+
+                <div id="script-editor" class="hidden space-y-5">
+                    <div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="w-7 h-7 rounded bg-[var(--accent-2)] text-[#06101e] flex items-center justify-center font-bold text-sm">I</span>
+                            <label class="font-bold text-sm uppercase text-[var(--muted)]">IntroduÃ§Ã£o</label>
+                        </div>
+                        <textarea id="script-intro" class="field"></textarea>
+                    </div>
+
+                    <div id="steps-container" class="space-y-4"></div>
+
+                    <div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="w-7 h-7 rounded bg-[var(--accent-2)] text-[#06101e] flex items-center justify-center font-bold text-sm">C</span>
+                            <label class="font-bold text-sm uppercase text-[var(--muted)]">ConclusÃ£o</label>
+                        </div>
+                        <textarea id="script-conclusion" class="field"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="panel rounded-lg p-5 h-fit xl:sticky xl:top-[88px]">
+                <h2 class="text-lg font-bold mb-4">GravaÃ§Ã£o</h2>
+                <div id="record-gate" class="rounded-lg border border-[var(--line)] bg-[#0c1218] p-4 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div id="record-lock-icon" class="w-10 h-10 rounded-lg bg-[#202b36] text-[var(--muted)] flex items-center justify-center">
+                            <i class="fa-solid fa-lock"></i>
+                        </div>
+                        <div>
+                            <p id="record-state-title" class="font-bold">GravaÃ§Ã£o bloqueada</p>
+                            <p id="record-state-copy" class="text-sm text-[var(--muted)]">gere ou envie um Ã¡udio</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="record-btn" class="tool-btn w-full bg-[var(--danger)] text-white" disabled>
+                    <i class="fa-solid fa-video"></i>
+                    Gravar vÃ­deo
+                </button>
+
+                <div id="recording-result" class="hidden mt-5 rounded-lg border border-[var(--line)] bg-[#0c1218] p-4">
+                    <video id="recorded-preview" controls class="w-full rounded-lg bg-black"></video>
+                    <div class="grid grid-cols-2 gap-3 mt-3">
+                        <button id="download-video-btn" class="tool-btn bg-[#151f29] border border-[var(--line)] text-[var(--ink)]">
+                            <i class="fa-solid fa-download"></i>
+                            WebM
+                        </button>
+                        <button id="open-editor-btn" class="tool-btn bg-[var(--accent-2)] text-[#06101e]">
+                            <i class="fa-solid fa-sliders"></i>
+                            Timeline
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <div id="loading-overlay" class="hidden fixed inset-0 z-[90] bg-black/80 backdrop-blur flex items-center justify-center p-6">
+        <div class="panel rounded-lg p-6 w-full max-w-md text-center">
+            <div class="w-12 h-12 rounded-full border-4 border-[#2a3643] border-t-[var(--accent)] animate-spin mx-auto"></div>
+            <h3 id="loading-title" class="text-xl font-bold mt-5">Processando</h3>
+            <p id="loading-text" class="text-[var(--muted)] mt-1">aguarde</p>
+            <button id="cancel-btn" class="tool-btn mt-5 bg-[#251820] border border-[#5a2731] text-[#ff9aa3]">
+                <i class="fa-solid fa-xmark"></i>
+                Cancelar
+            </button>
+        </div>
+    </div>
+
+    <div id="timeline-modal" class="hidden modal-backdrop p-4">
+        <div class="panel rounded-lg max-w-[1180px] mx-auto h-[calc(100vh-32px)] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-[var(--line)] flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-bold">Sincronizar vÃ­deo e Ã¡udio</h2>
+                    <p id="timeline-meta" class="text-sm text-[var(--muted)] mt-1">offset 0.0s</p>
+                </div>
+                <button id="close-timeline-btn" class="w-10 h-10 rounded-lg bg-[#151f29] border border-[var(--line)]">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 p-5 overflow-auto">
+                <div>
+                    <video id="editor-video" controls class="w-full rounded-lg bg-black aspect-video"></video>
+                    <div class="mt-4 rounded-lg border border-[var(--line)] bg-[#0c1218] p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-bold text-[var(--muted)] uppercase">Timeline</span>
+                            <span id="timeline-clock" class="font-mono text-sm text-[var(--muted)]">0:00 / 0:00</span>
+                        </div>
+
+                        <div id="timeline-surface" class="relative overflow-hidden rounded-lg">
+                            <div id="timeline-playhead" class="playhead left-0"></div>
+                            <div class="grid grid-cols-[74px_minmax(0,1fr)] gap-3 items-center mb-3">
+                                <span class="text-xs font-bold text-[var(--muted)] uppercase">VÃ­deo</span>
+                                <div class="track">
+                                    <div class="track-block video-block"><i class="fa-solid fa-video mr-2"></i> captura</div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-[74px_minmax(0,1fr)] gap-3 items-center">
+                                <span class="text-xs font-bold text-[var(--muted)] uppercase">Ãudio</span>
+                                <div id="audio-track" class="track">
+                                    <div id="audio-track-block" class="track-block audio-block"><i class="fa-solid fa-wave-square mr-2"></i> narraÃ§Ã£o</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <input id="offset-slider" type="range" min="-10" max="10" step="0.1" value="0" class="w-full mt-5 accent-[var(--accent)]">
+                    </div>
+                </div>
+
+                <aside class="space-y-4">
+                    <div class="rounded-lg border border-[var(--line)] bg-[#0c1218] p-4">
+                        <label class="text-sm font-bold text-[var(--muted)] uppercase">Offset do Ã¡udio</label>
+                        <div class="flex items-center gap-2 mt-3">
+                            <button id="offset-minus-btn" class="tool-btn bg-[#151f29] border border-[var(--line)] text-[var(--ink)] px-3">-0.5s</button>
+                            <input id="offset-input" type="number" value="0" step="0.1" class="field min-h-0 h-11 text-center">
+                            <button id="offset-plus-btn" class="tool-btn bg-[#151f29] border border-[var(--line)] text-[var(--ink)] px-3">+0.5s</button>
+                        </div>
+                        <button id="offset-reset-btn" class="tool-btn w-full mt-3 bg-[#151f29] border border-[var(--line)] text-[var(--ink)]">
+                            <i class="fa-solid fa-arrows-to-dot"></i>
+                            Centralizar
+                        </button>
+                    </div>
+
+                    <div class="rounded-lg border border-[var(--line)] bg-[#0c1218] p-4">
+                        <button id="preview-sync-btn" class="tool-btn w-full bg-[var(--accent)] text-[#06140e]">
+                            <i class="fa-solid fa-play"></i>
+                            PrÃ©via sincronizada
+                        </button>
+                        <button id="export-video-btn" class="tool-btn w-full mt-3 bg-[var(--accent-2)] text-[#06101e]">
+                            <i class="fa-solid fa-file-video"></i>
+                            Exportar MP4
+                        </button>
+                    </div>
+
+                    <div class="rounded-lg border border-[var(--line)] bg-[#0c1218] p-4">
+                        <div class="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <p class="text-[var(--muted)]">VÃ­deo</p>
+                                <p id="video-duration-label" class="font-mono font-bold">0:00</p>
+                            </div>
+                            <div>
+                                <p class="text-[var(--muted)]">Ãudio</p>
+                                <p id="audio-duration-label" class="font-mono font-bold">0:00</p>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            sessionId: null,
+            selectedPdf: null,
+            analysis: null,
+            script: null,
+            audioReady: false,
+            audioUrl: null,
+            audioSource: null,
+            audioFileName: null,
+            recordedVideoBlob: null,
+            recordedVideoUrl: null,
+            audioOffset: 0,
+            videoDuration: 0,
+            audioDuration: 0,
+            recorder: null,
+            recordingStream: null,
+            chunks: [],
+            abortController: null,
+            syncTimer: null,
+            isRecording: false
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindUi();
+            setRecordGate(false);
+        });
+
+        function bindUi() {
+            $('dropzone').addEventListener('click', () => $('pdf-input').click());
+            $('pdf-input').addEventListener('change', (event) => selectPdf(event.target.files[0]));
+            $('analyze-btn').addEventListener('click', analyzePdf);
+            $('generate-audio-btn').addEventListener('click', generateAudio);
+            $('pick-audio-btn').addEventListener('click', () => $('audio-input').click());
+            $('audio-input').addEventListener('change', (event) => uploadAudio(event.target.files[0]));
+            $('export-script-btn').addEventListener('click', exportScript);
+            $('record-btn').addEventListener('click', handleRecordingButton);
+            $('download-video-btn').addEventListener('click', downloadRecordedVideo);
+            $('open-editor-btn').addEventListener('click', openTimeline);
+            $('new-project-btn').addEventListener('click', () => location.reload());
+            $('cancel-btn').addEventListener('click', cancelOperation);
+            $('close-timeline-btn').addEventListener('click', closeTimeline);
+            $('offset-slider').addEventListener('input', (event) => setAudioOffset(Number(event.target.value)));
+            $('offset-input').addEventListener('change', (event) => setAudioOffset(Number(event.target.value)));
+            $('offset-minus-btn').addEventListener('click', () => setAudioOffset(state.audioOffset - .5));
+            $('offset-plus-btn').addEventListener('click', () => setAudioOffset(state.audioOffset + .5));
+            $('offset-reset-btn').addEventListener('click', () => setAudioOffset(0));
+            $('preview-sync-btn').addEventListener('click', previewSync);
+            $('export-video-btn').addEventListener('click', exportMergedVideo);
+
+            $('play-audio-btn').addEventListener('click', toggleMainAudio);
+            $('audio-progress').addEventListener('click', seekMainAudio);
+            $('main-audio').addEventListener('timeupdate', updateAudioProgress);
+            $('main-audio').addEventListener('loadedmetadata', () => {
+                state.audioDuration = $('main-audio').duration || 0;
+                updateTimeline();
+            });
+
+            $('editor-video').addEventListener('loadedmetadata', () => {
+                state.videoDuration = $('editor-video').duration || 0;
+                updateTimeline();
+            });
+            $('editor-video').addEventListener('timeupdate', updatePlayhead);
+            bindAudioTrackDrag();
+            bindDropzone();
+        }
+
+        function bindDropzone() {
+            ['dragenter', 'dragover'].forEach(name => {
+                $('dropzone').addEventListener(name, (event) => {
+                    event.preventDefault();
+                    $('dropzone').classList.add('border-[var(--accent)]');
+                });
+            });
+            ['dragleave', 'drop'].forEach(name => {
+                $('dropzone').addEventListener(name, (event) => {
+                    event.preventDefault();
+                    $('dropzone').classList.remove('border-[var(--accent)]');
+                });
+            });
+            $('dropzone').addEventListener('drop', (event) => {
+                if (event.dataTransfer.files.length) selectPdf(event.dataTransfer.files[0]);
+            });
+        }
+
+        function selectPdf(file) {
+            if (!file) return;
+            if (file.type !== 'application/pdf') {
+                showToast('Envie um PDF vÃ¡lido.', 'warn');
+                return;
+            }
+            state.selectedPdf = file;
+            $('pdf-file-label').textContent = file.name;
+            $('analyze-btn').disabled = false;
+        }
+
+        async function analyzePdf() {
+            if (!state.selectedPdf) return;
+            showLoading(true, 'Analisando PDF', 'A IA estÃ¡ estruturando roteiro e passos.');
+            state.abortController = new AbortController();
+            const formData = new FormData();
+            formData.append('pdf_file', state.selectedPdf);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData,
+                    signal: state.abortController.signal
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    const details = Array.isArray(data.details) ? data.details.join(' | ') : data.details;
+                    throw new Error([data.error, details].filter(Boolean).join(': '));
+                }
+
+                state.sessionId = data.session_id;
+                state.analysis = data.analysis;
+                state.script = data.script;
+                state.audioReady = false;
+                state.audioUrl = null;
+                state.audioSource = null;
+                renderScript(data);
+                setAudioState('Ãudio pendente');
+                setRecordGate(false);
+                $('generate-audio-btn').disabled = false;
+                $('pick-audio-btn').disabled = false;
+                $('export-script-btn').disabled = false;
+                $('session-chip').textContent = state.sessionId.slice(0, 8);
+                showToast('Roteiro pronto para ediÃ§Ã£o.');
+            } catch (error) {
+                if (error.name !== 'AbortError') showToast(error.message || 'Falha ao analisar PDF.', 'error');
+            } finally {
+                state.abortController = null;
+                showLoading(false);
+            }
+        }
+
+        function renderScript(data) {
+            $('empty-script').classList.add('hidden');
+            $('script-editor').classList.remove('hidden');
+            $('doc-title').textContent = data.analysis.title || 'Roteiro';
+            $('doc-system').textContent = data.analysis.system_name || 'sistema';
+            $('doc-steps').textContent = `${data.analysis.total_steps || data.script.step_narrations.length} passos`;
+            $('doc-duration').textContent = `${Math.ceil((data.script.estimated_duration || 0) / 60)} min`;
+            $('script-status').textContent = 'editÃ¡vel';
+            $('script-intro').value = data.script.introduction || '';
+            $('script-conclusion').value = data.script.conclusion || '';
+
+            const container = $('steps-container');
+            container.innerHTML = '';
+            data.script.step_narrations.forEach((text, index) => {
+                const item = document.createElement('section');
+                item.className = 'rounded-lg border border-[var(--line)] bg-[#0c1218] p-4';
+                item.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded bg-[var(--accent)] text-[#06140e] flex items-center justify-center font-bold text-sm">${index + 1}</span>
+                            <label class="font-bold text-sm uppercase text-[var(--muted)]">Passo ${index + 1}</label>
+                        </div>
+                        <button class="delete-step-btn text-[var(--muted)] hover:text-[var(--danger)]" title="Excluir passo">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                    <textarea class="field step-narration">${escapeHtml(text)}</textarea>
+                `;
+                item.querySelector('.delete-step-btn').addEventListener('click', () => deleteStep(item));
+                container.appendChild(item);
+            });
+        }
+
+        function deleteStep(item) {
+            item.remove();
+            [...document.querySelectorAll('#steps-container section')].forEach((section, index) => {
+                section.querySelector('span').textContent = index + 1;
+                section.querySelector('label').textContent = `Passo ${index + 1}`;
+            });
+        }
+
+        async function generateAudio() {
+            const payload = collectScript();
+            if (!payload) return;
+            showLoading(true, 'Gerando Ã¡udio', 'Convertendo roteiro em narraÃ§Ã£o.');
+            state.abortController = new AbortController();
+
+            try {
+                const response = await fetch('/generate_audio', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: state.abortController.signal
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Falha ao gerar Ã¡udio.');
+
+                activateAudio({
+                    url: data.audio_url || `/serve_audio/${state.sessionId}?source=generated`,
+                    download: data.audio_file,
+                    source: 'generated',
+                    label: 'Ãudio gerado pela IA',
+                    filename: `${safeFileName($('doc-title').textContent)}.mp3`
+                });
+                showToast('Ãudio pronto. GravaÃ§Ã£o desbloqueada.');
+            } catch (error) {
+                if (error.name !== 'AbortError') showToast(error.message || 'Falha ao gerar Ã¡udio.', 'error');
+            } finally {
+                state.abortController = null;
+                showLoading(false);
+            }
+        }
+
+        async function uploadAudio(file) {
+            if (!file) return;
+            if (!state.sessionId) {
+                showToast('Analise um PDF antes de enviar Ã¡udio.', 'warn');
+                return;
+            }
+            showLoading(true, 'Enviando Ã¡udio', 'Preparando narraÃ§Ã£o externa.');
+            const formData = new FormData();
+            formData.append('audio_file', file);
+
+            try {
+                const response = await fetch('/upload_audio', { method: 'POST', body: formData });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Falha ao enviar Ã¡udio.');
+
+                activateAudio({
+                    url: data.audio_url,
+                    download: data.audio_file,
+                    source: 'uploaded',
+                    label: `Ãudio enviado: ${file.name}`,
+                    filename: file.name
+                });
+                showToast('Ãudio enviado. GravaÃ§Ã£o desbloqueada.');
+            } catch (error) {
+                showToast(error.message || 'Falha ao enviar Ã¡udio.', 'error');
+            } finally {
+                showLoading(false);
+                $('audio-input').value = '';
+            }
+        }
+
+        function activateAudio({ url, download, source, label, filename }) {
+            state.audioReady = true;
+            state.audioUrl = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+            state.audioSource = source;
+            state.audioFileName = filename;
+            $('main-audio').src = state.audioUrl;
+            $('audio-player').classList.remove('hidden');
+            $('download-audio-btn').classList.remove('hidden');
+            $('download-audio-btn').href = download || state.audioUrl;
+            $('download-audio-btn').download = filename || 'audio.mp3';
+            setAudioState(label);
+            setRecordGate(true);
+        }
+
+        function setAudioState(text) {
+            $('audio-state').textContent = text;
+        }
+
+        function setRecordGate(ready) {
+            $('record-btn').disabled = !ready;
+            $('record-lock-icon').innerHTML = ready ? '<i class="fa-solid fa-unlock"></i>' : '<i class="fa-solid fa-lock"></i>';
+            $('record-lock-icon').className = ready
+                ? 'w-10 h-10 rounded-lg bg-[var(--accent)] text-[#06140e] flex items-center justify-center'
+                : 'w-10 h-10 rounded-lg bg-[#202b36] text-[var(--muted)] flex items-center justify-center';
+            $('record-state-title').textContent = ready ? 'GravaÃ§Ã£o liberada' : 'GravaÃ§Ã£o bloqueada';
+            $('record-state-copy').textContent = ready ? 'Ã¡udio pronto para sincronizar' : 'gere ou envie um Ã¡udio';
+        }
+
+        function collectScript() {
+            const introduction = $('script-intro').value.trim();
+            const conclusion = $('script-conclusion').value.trim();
+            const step_narrations = [...document.querySelectorAll('.step-narration')].map(el => el.value.trim()).filter(Boolean);
+            if (!introduction || !conclusion || !step_narrations.length) {
+                showToast('Complete o roteiro antes de continuar.', 'warn');
+                return null;
+            }
+            return { introduction, step_narrations, conclusion };
+        }
+
+        function exportScript() {
+            const script = collectScript();
+            if (!script) return;
+            const lines = [
+                `# ${$('doc-title').textContent}`,
+                '',
+                '## IntroduÃ§Ã£o',
+                script.introduction,
+                '',
+                '## Passos',
+                ...script.step_narrations.flatMap((text, index) => [`${index + 1}. ${text}`, '']),
+                '## ConclusÃ£o',
+                script.conclusion,
+                ''
+            ];
+            const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+            downloadBlob(blob, `${safeFileName($('doc-title').textContent || 'roteiro')}.md`);
+        }
+
+        function toggleMainAudio() {
+            const audio = $('main-audio');
+            if (!audio.src) return;
+            if (audio.paused) {
+                audio.play();
+                $('play-audio-btn').innerHTML = '<i class="fa-solid fa-pause"></i>';
+            } else {
+                audio.pause();
+                $('play-audio-btn').innerHTML = '<i class="fa-solid fa-play"></i>';
+            }
+        }
+
+        function seekMainAudio(event) {
+            const audio = $('main-audio');
+            if (!audio.duration) return;
+            const rect = $('audio-progress').getBoundingClientRect();
+            audio.currentTime = ((event.clientX - rect.left) / rect.width) * audio.duration;
+        }
+
+        function updateAudioProgress() {
+            const audio = $('main-audio');
+            const percent = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+            $('audio-progress-bar').style.width = `${percent}%`;
+            $('audio-clock').textContent = formatTime(audio.currentTime || 0);
+            if (audio.ended) $('play-audio-btn').innerHTML = '<i class="fa-solid fa-play"></i>';
+        }
+
+        function handleRecordingButton() {
+            if (state.isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        async function startRecording() {
+            if (!state.audioReady) {
+                showToast('Prepare um Ã¡udio antes de gravar.', 'warn');
+                return;
+            }
+            try {
+                state.recordingStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { mediaSource: 'screen' },
+                    audio: false
+                });
+                showCountdown();
+            } catch (error) {
+                showToast(error.name === 'NotAllowedError' ? 'PermissÃ£o de tela negada.' : error.message, 'error');
+            }
+        }
+
+        function showCountdown() {
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 z-[95] bg-black/90 flex items-center justify-center';
+            overlay.innerHTML = `
+                <div class="text-center">
+                    <div id="countdown-number" class="text-8xl font-bold display text-[var(--accent)]">3</div>
+                    <p class="mt-3 text-[var(--muted)]">gravando em instantes</p>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            let count = 3;
+            const tick = setInterval(() => {
+                count -= 1;
+                if (count > 0) {
+                    overlay.querySelector('#countdown-number').textContent = count;
+                } else {
+                    clearInterval(tick);
+                    overlay.remove();
+                    startActualRecording();
+                }
+            }, 1000);
+        }
+
+        function startActualRecording() {
+            state.chunks = [];
+            state.recorder = new MediaRecorder(state.recordingStream, { mimeType: 'video/webm;codecs=vp9' });
+            state.recorder.ondataavailable = (event) => {
+                if (event.data.size > 0) state.chunks.push(event.data);
+            };
+            state.recorder.onstop = finishRecording;
+            state.recorder.start();
+            state.isRecording = true;
+            $('record-btn').innerHTML = '<i class="fa-solid fa-stop"></i> Parar gravaÃ§Ã£o';
+            $('record-btn').disabled = false;
+            
+
+            const audio = $('main-audio');
+            audio.currentTime = 0;
+            audio.play().catch(() => showToast('Aperte play no Ã¡udio para acompanhar a gravaÃ§Ã£o.', 'warn'));
+        }
+
+        function stopRecording() {
+            if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
+            state.isRecording = false;
+            $('record-btn').innerHTML = '<i class="fa-solid fa-video"></i> Gravar vÃ­deo';
+        }
+
+        function finishRecording() {
+            state.isRecording = false;
+            state.recordedVideoBlob = new Blob(state.chunks, { type: 'video/webm' });
+            if (state.recordedVideoUrl) URL.revokeObjectURL(state.recordedVideoUrl);
+            state.recordedVideoUrl = URL.createObjectURL(state.recordedVideoBlob);
+            $('recorded-preview').src = state.recordedVideoUrl;
+            $('recording-result').classList.remove('hidden');
+            $('main-audio').pause();
+            $('main-audio').currentTime = 0;
+            if (state.recordingStream) state.recordingStream.getTracks().forEach(track => track.stop());
+            showToast('VÃ­deo gravado. Timeline disponÃ­vel.');
+        }
+
+        function downloadRecordedVideo() {
+            if (!state.recordedVideoBlob) return;
+            downloadBlob(state.recordedVideoBlob, `gravacao_${Date.now()}.webm`);
+        }
+
+        function openTimeline() {
+            if (!state.recordedVideoBlob || !state.audioReady) {
+                showToast('Grave um vÃ­deo e prepare um Ã¡udio antes de abrir a timeline.', 'warn');
+                return;
+            }
+            $('timeline-modal').classList.remove('hidden');
+            $('editor-video').src = state.recordedVideoUrl;
+            if (!$('editor-audio')) {
+                const audio = document.createElement('audio');
+                audio.id = 'editor-audio';
+                audio.className = 'hidden';
+                audio.addEventListener('loadedmetadata', () => {
+                    state.audioDuration = audio.duration || state.audioDuration || 0;
+                    updateTimeline();
+                });
+                document.body.appendChild(audio);
+            }
+            $('editor-audio').src = state.audioUrl;
+            setAudioOffset(state.audioOffset);
+        }
+
+        function closeTimeline() {
+            $('timeline-modal').classList.add('hidden');
+            stopSyncPreview();
+        }
+
+        function bindAudioTrackDrag() {
+            const block = $('audio-track-block');
+            let dragging = false;
+            block.addEventListener('pointerdown', (event) => { dragging = true; block.setPointerCapture(event.pointerId); });
+            block.addEventListener('pointermove', (event) => {
+                if (!dragging) return;
+                const track = $('audio-track').getBoundingClientRect();
+                const videoDuration = state.videoDuration || 1;
+                const offset = ((event.clientX - track.left) / track.width) * videoDuration;
+                setAudioOffset(offset);
+            });
+            block.addEventListener('pointerup', () => { dragging = false; });
+            block.addEventListener('pointercancel', () => { dragging = false; });
+        }
+
+        function setAudioOffset(value) {
+            const clamped = Math.max(-10, Math.min(10, Number.isFinite(value) ? value : 0));
+            state.audioOffset = Math.round(clamped * 10) / 10;
+            $('offset-slider').value = state.audioOffset;
+            $('offset-input').value = state.audioOffset.toFixed(1);
+            $('timeline-meta').textContent = `offset ${state.audioOffset.toFixed(1)}s`;
+            updateTimeline();
+        }
+
+        function updateTimeline() {
+            const videoDuration = state.videoDuration || 1;
+            const audioDuration = state.audioDuration || $('main-audio').duration || videoDuration;
+            const width = Math.max(8, (audioDuration / videoDuration) * 100);
+            const left = (state.audioOffset / videoDuration) * 100;
+            $('audio-track-block').style.width = `${Math.min(width, 180)}%`;
+            $('audio-track-block').style.left = `${left}%`;
+            $('video-duration-label').textContent = formatTime(state.videoDuration || 0);
+            $('audio-duration-label').textContent = formatTime(audioDuration || 0);
+            $('timeline-clock').textContent = `${formatTime($('editor-video').currentTime || 0)} / ${formatTime(state.videoDuration || 0)}`;
+            updatePlayhead();
+        }
+
+        function updatePlayhead() {
+            const video = $('editor-video');
+            const percent = video.duration ? (video.currentTime / video.duration) * 100 : 0;
+            const surfaceRect = $('timeline-surface').getBoundingClientRect();
+            const trackRect = $('audio-track').getBoundingClientRect();
+            const left = trackRect.left - surfaceRect.left + (trackRect.width * percent / 100);
+            $('timeline-playhead').style.left = `${left}px`;
+            $('timeline-clock').textContent = `${formatTime(video.currentTime || 0)} / ${formatTime(video.duration || 0)}`;
+        }
+
+        function previewSync() {
+            const video = $('editor-video');
+            const audio = $('editor-audio');
+            if (!video || !audio) return;
+            stopSyncPreview();
+            video.currentTime = 0;
+            audio.pause();
+            audio.currentTime = Math.max(0, -state.audioOffset);
+            video.play();
+            if (state.audioOffset > 0) {
+                state.syncTimer = setTimeout(() => audio.play(), state.audioOffset * 1000);
+            } else {
+                audio.play();
+            }
+        }
+
+        function stopSyncPreview() {
+            clearTimeout(state.syncTimer);
+            state.syncTimer = null;
+            const audio = $('editor-audio');
+            const video = $('editor-video');
+            if (audio) audio.pause();
+            if (video) video.pause();
+        }
+
+        async function exportMergedVideo() {
+            if (!state.recordedVideoBlob || !state.audioUrl) return;
+            showLoading(true, 'Exportando MP4', 'Aplicando sincronizaÃ§Ã£o na timeline.');
+            try {
+                const audioResponse = await fetch(state.audioUrl);
+                const audioBlob = await audioResponse.blob();
+                const formData = new FormData();
+                formData.append('video', state.recordedVideoBlob, 'video.webm');
+                formData.append('audio', audioBlob, state.audioFileName || 'audio.mp3');
+                formData.append('audio_offset', state.audioOffset.toString());
+
+                const response = await fetch('/merge_video_audio', { method: 'POST', body: formData });
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.details || error.error || 'Falha ao exportar vÃ­deo.');
+                }
+                const blob = await response.blob();
+                downloadBlob(blob, `tutorial_final_${Date.now()}.mp4`);
+                showToast('MP4 exportado.');
+            } catch (error) {
+                showToast(error.message || 'Falha ao exportar vÃ­deo.', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function cancelOperation() {
+            if (state.abortController) state.abortController.abort();
+            showLoading(false);
+        }
+
+        function showLoading(show, title = '', text = '') {
+            $('loading-title').textContent = title;
+            $('loading-text').textContent = text;
+            $('loading-overlay').classList.toggle('hidden', !show);
+        }
+
+        function showToast(message, type = 'info') {
+            document.querySelectorAll('.toast').forEach(el => el.remove());
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.borderColor = type === 'error' ? '#5a2731' : type === 'warn' ? '#5f4a20' : 'var(--line)';
+            toast.innerHTML = `<div class="font-bold">${type === 'error' ? 'Erro' : type === 'warn' ? 'AtenÃ§Ã£o' : 'Pronto'}</div><div class="text-sm text-[var(--muted)] mt-1">${escapeHtml(message)}</div>`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5200);
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function formatTime(seconds) {
+            const safe = Math.max(0, Number(seconds) || 0);
+            const mins = Math.floor(safe / 60);
+            const secs = Math.floor(safe % 60);
+            return `${mins}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function safeFileName(value) {
+            return String(value || 'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '_').toLowerCase() || 'arquivo';
+        }
+
+        function escapeHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[char]));
+        }
+    </script>
+</body>
+</html>
